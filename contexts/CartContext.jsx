@@ -11,19 +11,20 @@ const CartContext = createContext();
 
 export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState([]);
+  const [comboCartItems, setComboCartItems] = useState([]);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const { addToast } = useToast();
   const { user } = useAuth();
   const router = useRouter();
 
-  // Helper to sync cart state to Database for logged-in user
-  const syncCartToDatabase = async (items) => {
+  // Helper to sync regular cart state to Database for logged-in user
+  const syncCartToDatabase = async (items, clearCombos = false) => {
     if (!user || !user._id) return;
     try {
       await fetch('/api/cart', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cartItems: items }),
+        body: JSON.stringify({ cartItems: items, clearCombos }),
       });
     } catch (e) {
       console.error('Failed to sync cart to database:', e);
@@ -38,13 +39,16 @@ export function CartProvider({ children }) {
           const res = await fetch('/api/cart');
           const data = await res.json();
           let dbCart = (data.success && Array.isArray(data.cartItems)) ? data.cartItems : [];
+          let dbCombos = (data.success && Array.isArray(data.comboCartItems)) ? data.comboCartItems : [];
           setCartItems(dbCart);
+          setComboCartItems(dbCombos);
         } catch (err) {
           console.error('Error loading DB cart:', err);
         }
       } else {
         // Guests cannot hold items in cart - require login
         setCartItems([]);
+        setComboCartItems([]);
       }
     };
 
@@ -142,7 +146,7 @@ export function CartProvider({ children }) {
       (item) => (item.product?._id === productId || item.product === productId) && item.size === size && item.color === color
     );
 
-    const maxStock = getAvailableStock(targetItem?.product, size);
+    const maxStock = getAvailableStock(targetItem?.product, size, color);
     let finalQty = newQuantity;
 
     if (maxStock > 0 && newQuantity > maxStock) {
@@ -157,6 +161,74 @@ export function CartProvider({ children }) {
       return item;
     });
     updateCartStateAndSync(updated);
+  };
+
+  const addComboToCart = async (comboId, selections, quantity = 1) => {
+    if (!user || !user._id) {
+      if (addToast) addToast('Please login to add combo offers to your cart', 'info');
+      router.push('/login');
+      return { success: false };
+    }
+    try {
+      const res = await fetch('/api/cart/combo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ comboId, selections, quantity }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setComboCartItems(data.comboCartItems || []);
+        if (addToast) addToast(data.message || 'Combo added to cart!', 'success');
+        return { success: true };
+      } else {
+        if (addToast) addToast(data.message || 'Unable to add combo to cart', 'error');
+        return { success: false, message: data.message };
+      }
+    } catch (e) {
+      if (addToast) addToast('Network error adding combo to cart', 'error');
+      return { success: false };
+    }
+  };
+
+  const updateComboCartItem = async (comboCartItemId, { quantity, selections }) => {
+    try {
+      const res = await fetch(`/api/cart/combo/${comboCartItemId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quantity, selections }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setComboCartItems(data.comboCartItems || []);
+        if (quantity !== undefined && quantity <= 0 && addToast) {
+          addToast('Combo removed from cart', 'info');
+        } else if (selections && addToast) {
+          addToast('Combo selections updated', 'success');
+        }
+        return { success: true };
+      } else {
+        if (addToast) addToast(data.message || 'Unable to update combo', 'error');
+        return { success: false, message: data.message };
+      }
+    } catch (e) {
+      if (addToast) addToast('Error updating combo cart item', 'error');
+      return { success: false };
+    }
+  };
+
+  const removeComboFromCart = async (comboCartItemId) => {
+    try {
+      const res = await fetch(`/api/cart/combo/${comboCartItemId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        setComboCartItems(data.comboCartItems || []);
+        if (addToast) addToast('Combo removed from cart', 'info');
+      } else {
+        if (addToast) addToast(data.message || 'Failed to remove combo', 'error');
+      }
+    } catch (e) {
+      if (addToast) addToast('Error removing combo from cart', 'error');
+    }
   };
 
   const applyCoupon = async (code) => {
@@ -208,12 +280,16 @@ export function CartProvider({ children }) {
   };
 
   const clearCart = () => {
-    updateCartStateAndSync([]);
+    setCartItems([]);
+    setComboCartItems([]);
+    syncCartToDatabase([], true);
     setAppliedCoupon(null);
   };
 
   const getSubtotal = () => {
-    return cartItems.reduce((total, item) => total + (item.product?.price || 0) * item.quantity, 0);
+    const regularTotal = cartItems.reduce((total, item) => total + (item.product?.price || 0) * item.quantity, 0);
+    const comboTotal = comboCartItems.reduce((total, item) => total + (item.combo?.comboPrice || 0) * (item.quantity || 1), 0);
+    return regularTotal + comboTotal;
   };
 
   const getDiscountAmount = () => {
@@ -233,16 +309,22 @@ export function CartProvider({ children }) {
   };
 
   const getTotalCount = () => {
-    return cartItems.reduce((total, item) => total + item.quantity, 0);
+    const regularCount = cartItems.reduce((total, item) => total + item.quantity, 0);
+    const comboCount = comboCartItems.reduce((total, item) => total + (item.quantity || 1), 0);
+    return regularCount + comboCount;
   };
 
   return (
     <CartContext.Provider
       value={{
         cartItems,
+        comboCartItems,
         addToCart,
         removeFromCart,
         updateQuantity,
+        addComboToCart,
+        updateComboCartItem,
+        removeComboFromCart,
         clearCart,
         applyCoupon,
         removeCoupon,

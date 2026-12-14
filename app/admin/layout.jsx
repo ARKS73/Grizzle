@@ -19,19 +19,21 @@ import {
   ShieldAlert,
   X,
   ChevronRight,
+  Layers,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import GrizzleLogo from '@/components/ui/GrizzleLogo';
 
 const navLinks = [
-  { name: 'Dashboard',    short: 'Dash',       href: '/admin',            icon: LayoutDashboard },
-  { name: 'Products',     short: 'Products',   href: '/admin/products',   icon: ShoppingBag },
-  { name: 'Inventory',    short: 'Stock',      href: '/admin/inventory',  icon: Boxes },
-  { name: 'Orders',       short: 'Orders',     href: '/admin/orders',     icon: Receipt },
-  { name: 'Categories',   short: 'Cats',       href: '/admin/categories', icon: FolderTree },
-  { name: 'Coupons',      short: 'Coupons',    href: '/admin/coupons',    icon: Tag },
-  { name: 'Shipping',     short: 'Ship',       href: '/admin/shipping',   icon: Truck },
-  { name: 'Users',        short: 'Users',      href: '/admin/users',      icon: Users },
+  { name: 'Dashboard',        short: 'Dash',     href: '/admin',            icon: LayoutDashboard },
+  { name: 'Products',         short: 'Products', href: '/admin/products',   icon: ShoppingBag },
+  { name: 'Combo Management', short: 'Combos',   href: '/admin/combos',     icon: Layers },
+  { name: 'Inventory',        short: 'Stock',    href: '/admin/inventory',  icon: Boxes },
+  { name: 'Orders',           short: 'Orders',   href: '/admin/orders',     icon: Receipt },
+  { name: 'Categories',       short: 'Cats',     href: '/admin/categories', icon: FolderTree },
+  { name: 'Coupons',          short: 'Coupons',  href: '/admin/coupons',    icon: Tag },
+  { name: 'Shipping',         short: 'Ship',     href: '/admin/shipping',   icon: Truck },
+  { name: 'Users',            short: 'Users',    href: '/admin/users',      icon: Users },
 ];
 
 // Only show the most important 5 in the bottom tab bar
@@ -81,7 +83,7 @@ export default function AdminLayout({ children }) {
         <nav className="admin-nav">
           {navLinks.map((link) => {
             const Icon = link.icon;
-            const isActive = pathname === link.href;
+            const isActive = link.href === '/admin' ? pathname === '/admin' : pathname.startsWith(link.href);
             return (
               <Link key={link.href} href={link.href} className={`admin-nav-item ${isActive ? 'active' : ''}`}>
                 <div className="nav-icon-bubble"><Icon size={18} /></div>
@@ -150,7 +152,7 @@ export default function AdminLayout({ children }) {
           <nav className="drawer-nav">
             {navLinks.map((link) => {
               const Icon = link.icon;
-              const isActive = pathname === link.href;
+              const isActive = link.href === '/admin' ? pathname === '/admin' : pathname.startsWith(link.href);
               return (
                 <Link
                   key={link.href}

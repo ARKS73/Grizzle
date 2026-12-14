@@ -16,11 +16,22 @@ export function getProductVariantStock(product, size, colorName) {
   const cName = (colorName && String(colorName).trim()) || (product.colors && product.colors[0]?.name) || '';
   const sName = (size && String(size).trim()) || '';
 
-  // 1. Check variantStock for exact color_size key (e.g. "Black_M")
-  if (cName && sName && product.variantStock) {
-    const key = `${cName}_${sName}`;
-    if (product.variantStock[key] !== undefined && product.variantStock[key] !== null) {
-      return Math.max(0, Number(product.variantStock[key]));
+  // 1. Check variantStock for exact color_size key (e.g. "Black_M") or color-only key
+  if (product.variantStock) {
+    if (cName && sName) {
+      const key = `${cName}_${sName}`;
+      if (product.variantStock[key] !== undefined && product.variantStock[key] !== null) {
+        return Math.max(0, Number(product.variantStock[key]));
+      }
+    }
+    if (cName && !sName) {
+      const stdKey = `${cName}_STD`;
+      if (product.variantStock[stdKey] !== undefined && product.variantStock[stdKey] !== null) {
+        return Math.max(0, Number(product.variantStock[stdKey]));
+      }
+      if (product.variantStock[cName] !== undefined && product.variantStock[cName] !== null) {
+        return Math.max(0, Number(product.variantStock[cName]));
+      }
     }
   }
 
@@ -31,6 +42,9 @@ export function getProductVariantStock(product, size, colorName) {
     }
     if (sName && product.sizeStock[sName] !== undefined && typeof product.sizeStock[sName] === 'number') {
       return Math.max(0, Number(product.sizeStock[sName]));
+    }
+    if (cName && !sName && product.sizeStock[cName] !== undefined && typeof product.sizeStock[cName] === 'number') {
+      return Math.max(0, Number(product.sizeStock[cName]));
     }
   }
 
@@ -80,7 +94,23 @@ export function calculateTotalVariantStock(variantStock = {}, sizeStock = {}, si
 export async function handleOrderStatusStockAdjustment(order, previousStatus, newStatus) {
   if (!order || previousStatus === newStatus) return;
 
-  const items = order.items || order.orderItems || [];
+  const regularItems = order.items || order.orderItems || [];
+  const comboItems = Array.isArray(order.comboItems) ? order.comboItems : [];
+
+  const expandedComboItems = [];
+  comboItems.forEach((combo) => {
+    const comboQty = parseInt(combo.quantity || 1, 10);
+    (combo.selections || []).forEach((sel) => {
+      expandedComboItems.push({
+        product: sel.product,
+        quantity: sel.totalQuantity || comboQty * parseInt(sel.quantityPerCombo || 1, 10),
+        size: sel.size || '',
+        color: sel.color || '',
+      });
+    });
+  });
+
+  const items = [...regularItems, ...expandedComboItems];
   if (!Array.isArray(items) || items.length === 0) return;
 
   // Scenario 1: Order is being CANCELLED (was not Cancelled before, now is Cancelled) -> Replenish stock

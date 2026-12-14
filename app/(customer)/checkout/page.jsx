@@ -71,6 +71,7 @@ export default function CheckoutPage() {
   const { user, refreshUser } = useAuth();
   const {
     cartItems,
+    comboCartItems,
     getSubtotal,
     getDiscountAmount,
     getTotalPrice,
@@ -170,7 +171,7 @@ export default function CheckoutPage() {
   const shipping = calculateCityShippingFee(formData.city);
   const totalPrice = Math.max(0, subtotal - discount + shipping);
 
-  const productSavings = cartItems.reduce((acc, item) => {
+  const regularProductSavings = cartItems.reduce((acc, item) => {
     const orig = item.product?.originalPrice || item.product?.price || 0;
     const curr = item.product?.price || 0;
     if (orig > curr) {
@@ -179,9 +180,19 @@ export default function CheckoutPage() {
     return acc;
   }, 0);
 
+  const comboBundleSavings = (comboCartItems || []).reduce((acc, cItem) => {
+    const orig = cItem.combo?.originalPrice || 0;
+    const curr = cItem.combo?.comboPrice || 0;
+    if (orig > curr) {
+      return acc + ((orig - curr) * (cItem.quantity || 1));
+    }
+    return acc;
+  }, 0);
+
+  const productSavings = regularProductSavings + comboBundleSavings;
   const combinedSavings = productSavings + discount;
 
-  if (cartItems.length === 0) {
+  if (cartItems.length === 0 && (!comboCartItems || comboCartItems.length === 0)) {
     return (
       <div className="container py-5 text-center empty-cart-box">
         <div className="empty-cart-icon">
@@ -277,11 +288,23 @@ export default function CheckoutPage() {
         };
       });
 
+      const comboOrderPayload = (comboCartItems || []).map((cItem) => ({
+        comboId: cItem.combo?._id || cItem.combo,
+        quantity: parseInt(cItem.quantity || 1, 10),
+        selections: (cItem.selections || []).map((sel) => ({
+          productId: sel.productId || sel.product?._id,
+          selectedSize: sel.selectedSize || '',
+          selectedColor: sel.selectedColor || '',
+          variantId: sel.variantId || '',
+        })),
+      }));
+
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderItems,
+          comboItems: comboOrderPayload,
           shippingAddress: finalShippingAddress,
           paymentMethod,
           itemsPrice: subtotal,
@@ -347,6 +370,15 @@ export default function CheckoutPage() {
           >
             <div className="toggle-left">
               <div className="thumb-stack-mini">
+                {(comboCartItems || []).slice(0, 2).map((cIt, idx) => (
+                  <img
+                    key={`cm-${idx}`}
+                    src={cIt.combo?.image || cIt.selections?.[0]?.product?.images?.[0] || '/icon.png'}
+                    alt="Combo thumbnail"
+                    className="stack-img"
+                    style={{ zIndex: 4 - idx }}
+                  />
+                ))}
                 {cartItems.slice(0, 3).map((it, idx) => (
                   <img
                     key={idx}
@@ -358,7 +390,7 @@ export default function CheckoutPage() {
                 ))}
               </div>
               <span className="summary-qty-lbl">
-                {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}
+                {cartItems.length + (comboCartItems?.length || 0)} {(cartItems.length + (comboCartItems?.length || 0)) === 1 ? 'item' : 'items'}
               </span>
               {mobileSummaryExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </div>
@@ -371,6 +403,29 @@ export default function CheckoutPage() {
           {mobileSummaryExpanded && (
             <div className="mobile-summary-expand-content">
               <div className="items-list-compact">
+                {(comboCartItems || []).map((cIt, idx) => (
+                  <div key={`cm-exp-${idx}`} className="item-row-compact" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <img
+                        src={cIt.combo?.image || cIt.selections?.[0]?.product?.images?.[0] || '/icon.png'}
+                        alt={cIt.combo?.name}
+                        className="item-img-sm"
+                      />
+                      <div className="item-info-sm">
+                        <span className="item-title-sm">🎁 {cIt.combo?.name} (Combo)</span>
+                        <span className="item-meta-sm">Qty: {cIt.quantity} &bull; {cIt.selections?.length || 0} items</span>
+                      </div>
+                      <span className="item-price-sm">₹{((cIt.combo?.comboPrice || 0) * cIt.quantity).toFixed(0)}</span>
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', paddingLeft: '2.75rem', marginTop: '4px' }}>
+                      {(cIt.selections || []).map((s, si) => (
+                        <div key={si}>
+                          • {s.product?.name} ({[s.selectedSize, s.selectedColor].filter(Boolean).join(' / ') || 'Std'}) × {(s.quantity || 1) * cIt.quantity}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
                 {cartItems.map((item, idx) => (
                   <div key={idx} className="item-row-compact">
                     <img
@@ -725,6 +780,25 @@ export default function CheckoutPage() {
 
               {/* Product Thumbnails List */}
               <div className="summary-items-list">
+                {(comboCartItems || []).map((cIt, idx) => (
+                  <div key={`cm-desk-${idx}`} className="summary-item-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.35rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <img src={cIt.combo?.image || cIt.selections?.[0]?.product?.images?.[0] || '/icon.png'} alt={cIt.combo?.name} className="summary-item-img" />
+                      <div className="summary-item-info">
+                        <span className="summary-item-name">🎁 {cIt.combo?.name}</span>
+                        <span className="summary-item-specs">Combo Bundle &bull; Qty: {cIt.quantity}</span>
+                      </div>
+                      <span className="summary-item-price">₹{((cIt.combo?.comboPrice || 0) * cIt.quantity).toFixed(0)}</span>
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', paddingLeft: '3.25rem' }}>
+                      {(cIt.selections || []).map((s, si) => (
+                        <div key={si}>
+                          ↳ {s.product?.name}: {[s.selectedSize, s.selectedColor].filter(Boolean).join(' / ') || 'Standard'} × {(s.quantity || 1) * cIt.quantity}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
                 {cartItems.map((item, idx) => (
                   <div key={idx} className="summary-item-row">
                     <img src={item.product?.images?.[0] || '/icon.png'} alt={item.product?.name} className="summary-item-img" />

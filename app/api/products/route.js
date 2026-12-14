@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Product from '@/models/Product';
 import { getAuthUser } from '@/lib/jwt';
+import { isAdminUser } from '@/lib/adminAuth';
 import { getCachedData, setCachedData, clearStoreCache } from '@/lib/storeCache';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,7 @@ export async function GET(request) {
     const isTrending = searchParams.get('isTrending') === 'true';
     const isBestSeller = searchParams.get('isBestSeller') === 'true';
     const inStock = searchParams.get('inStock') === 'true';
+    const includeInactive = searchParams.get('includeInactive') === 'true';
     const sort = searchParams.get('sort') || 'newest';
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '12', 10);
@@ -35,6 +37,9 @@ export async function GET(request) {
     await connectDB();
 
     const query = {};
+    if (!includeInactive) {
+      query.isActive = { $ne: false };
+    }
 
     if (search) {
       const safeSearch = search.trim().replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
@@ -121,7 +126,7 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     const authUser = getAuthUser(request);
-    if (!authUser || authUser.role !== 'admin') {
+    if (!isAdminUser(authUser)) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 
@@ -146,6 +151,8 @@ export async function POST(request) {
       isFeatured,
       isTrending,
       isBestSeller,
+      isActive,
+      sku,
     } = body;
 
     const finalCategory = (category && category.trim()) ? category : 'T-Shirts';
@@ -183,6 +190,8 @@ export async function POST(request) {
       isFeatured: Boolean(isFeatured),
       isTrending: Boolean(isTrending),
       isBestSeller: Boolean(isBestSeller),
+      isActive: isActive !== false,
+      sku: sku ? String(sku).trim() : '',
     });
 
     clearStoreCache();

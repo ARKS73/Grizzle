@@ -108,6 +108,15 @@ const ProductSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    sku: {
+      type: String,
+      default: '',
+      trim: true,
+    },
   },
   { timestamps: true }
 );
@@ -119,6 +128,7 @@ ProductSchema.index({ price: 1 });
 ProductSchema.index({ isFeatured: 1 });
 ProductSchema.index({ isTrending: 1 });
 ProductSchema.index({ isBestSeller: 1 });
+ProductSchema.index({ isActive: 1 });
 ProductSchema.index({ createdAt: -1 });
 ProductSchema.index({ category: 1, createdAt: -1 });
 

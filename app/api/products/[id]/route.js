@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Product from '@/models/Product';
 import { getAuthUser } from '@/lib/jwt';
+import { isAdminUser } from '@/lib/adminAuth';
 import { getCachedData, setCachedData, clearStoreCache } from '@/lib/storeCache';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +46,7 @@ export async function GET(request, { params }) {
 export async function PUT(request, { params }) {
   try {
     const authUser = getAuthUser(request);
-    if (!authUser || authUser.role !== 'admin') {
+    if (!isAdminUser(authUser)) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 
@@ -86,7 +87,7 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const authUser = getAuthUser(request);
-    if (!authUser || authUser.role !== 'admin') {
+    if (!isAdminUser(authUser)) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 

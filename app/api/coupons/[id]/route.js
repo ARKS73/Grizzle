@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Coupon from '@/models/Coupon';
 import { getAuthUser } from '@/lib/jwt';
+import { isAdminUser } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function PATCH(request, { params }) {
   try {
     const authUser = getAuthUser(request);
-    if (!authUser || authUser.role !== 'admin') {
+    if (!isAdminUser(authUser)) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 
@@ -45,7 +46,7 @@ export async function PATCH(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const authUser = getAuthUser(request);
-    if (!authUser || authUser.role !== 'admin') {
+    if (!isAdminUser(authUser)) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 

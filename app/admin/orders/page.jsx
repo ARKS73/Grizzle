@@ -92,7 +92,14 @@ export default function AdminOrdersPage() {
                     </div>
                   </td>
                   <td data-label="Date">{new Date(order.createdAt).toLocaleDateString()}</td>
-                  <td data-label="Items">{order.orderItems?.length || 0} item(s)</td>
+                  <td data-label="Items">
+                    {(order.orderItems?.length || 0) + (order.comboItems?.length || 0)} item(s)
+                    {order.couponCode && (
+                      <span className="subtext d-block" style={{ color: '#10b981', fontWeight: 700 }}>
+                        Offer: {order.couponCode} (-₹{Math.round(order.discountAmount || 0)})
+                      </span>
+                    )}
+                  </td>
                   <td data-label="Total"><strong className="text-success">₹{order.totalPrice?.toFixed(0)}</strong></td>
                   <td data-label="Status">
                     <select
@@ -220,7 +227,7 @@ export default function AdminOrdersPage() {
                 </thead>
                 <tbody>
                   {(selectedInvoiceOrder.orderItems || []).map((item, i) => (
-                    <tr key={i}>
+                    <tr key={`reg-${i}`}>
                       <td>
                         <div className="d-flex align-items-center gap-2">
                           <img
@@ -248,17 +255,55 @@ export default function AdminOrdersPage() {
                       <td className="text-end font-bold">₹{(item.price * item.quantity)?.toFixed(0)}</td>
                     </tr>
                   ))}
+                  {(selectedInvoiceOrder.comboItems || []).map((combo, ci) => (
+                    <React.Fragment key={`combo-${ci}`}>
+                      <tr style={{ background: 'rgba(99, 102, 241, 0.08)' }}>
+                        <td colSpan={3}>
+                          <div className="d-flex align-items-center gap-2">
+                            <img
+                              src={combo.image || '/logo2.png'}
+                              alt={combo.name}
+                              style={{ width: '40px', height: '48px', objectFit: 'cover', borderRadius: '4px' }}
+                            />
+                            <div>
+                              <strong className="d-block text-primary">🎁 COMBO: {combo.name}</strong>
+                              <span className="subtext">Bundle savings: ₹{Math.round(combo.discountAmount || 0)}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="text-center font-bold">{combo.quantity}</td>
+                        <td className="text-end">₹{combo.comboPrice?.toFixed(0)}</td>
+                        <td className="text-end font-bold">₹{(combo.comboPrice * combo.quantity)?.toFixed(0)}</td>
+                      </tr>
+                      {(combo.selections || []).map((sel, si) => (
+                        <tr key={`combo-${ci}-sel-${si}`} style={{ fontSize: '0.78rem' }}>
+                          <td style={{ paddingLeft: '2.2rem' }}>↳ {sel.name}{sel.sku ? ` (${sel.sku})` : ''}</td>
+                          <td className="text-center">{sel.color || 'Standard'}</td>
+                          <td className="text-center">{sel.size || 'Standard'}</td>
+                          <td className="text-center">{sel.totalQuantity || combo.quantity * (sel.quantityPerCombo || 1)}</td>
+                          <td className="text-end text-muted">₹{Math.round(sel.allocatedUnitPrice || sel.originalUnitPrice || 0)}</td>
+                          <td className="text-end text-muted">Included</td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))}
                 </tbody>
               </table>
             </div>
 
             {/* Invoice Total */}
             <div className="d-flex justify-content-end border-top pt-3">
-              <div className="text-end" style={{ minWidth: '220px' }}>
+              <div className="text-end" style={{ minWidth: '240px' }}>
                 <div className="d-flex justify-content-between subtext mb-1">
                   <span>Subtotal:</span>
                   <span>₹{selectedInvoiceOrder.itemsPrice ? selectedInvoiceOrder.itemsPrice.toFixed(0) : selectedInvoiceOrder.totalPrice?.toFixed(0)}</span>
                 </div>
+                {selectedInvoiceOrder.discountAmount > 0 && (
+                  <div className="d-flex justify-content-between subtext mb-1" style={{ color: '#10b981', fontWeight: 700 }}>
+                    <span>Offer Code {selectedInvoiceOrder.couponCode ? `(${selectedInvoiceOrder.couponCode})` : ''}:</span>
+                    <span>-₹{selectedInvoiceOrder.discountAmount.toFixed(0)}</span>
+                  </div>
+                )}
                 <div className="d-flex justify-content-between subtext mb-1">
                   <span>Shipping Fee:</span>
                   <span>{selectedInvoiceOrder.shippingPrice > 0 ? `₹${selectedInvoiceOrder.shippingPrice.toFixed(0)}` : 'FREE'}</span>

@@ -212,6 +212,50 @@ export default function OrderInvoicePage() {
                     </td>
                   </tr>
                 ))}
+                {(order.comboItems || []).map((combo, cIdx) => (
+                  <React.Fragment key={`combo-${cIdx}`}>
+                    <tr style={{ background: 'rgba(99, 102, 241, 0.06)' }}>
+                      <td><strong>🎁 COMBO: {combo.name}</strong></td>
+                      <td>Bundle ({combo.selections?.length || 0} items)</td>
+                      <td>₹{combo.comboPrice?.toFixed(0)}</td>
+                      <td>{combo.quantity}</td>
+                      <td className="text-right"><strong>₹{(combo.comboPrice * combo.quantity).toFixed(0)}</strong></td>
+                    </tr>
+                    {(combo.selections || []).map((sel, sIdx) => (
+                      <tr key={`combo-${cIdx}-sel-${sIdx}`} style={{ fontSize: '0.82rem' }}>
+                        <td style={{ paddingLeft: '1.5rem' }}>↳ {sel.name}</td>
+                        <td>{sel.size || 'Std'} • {sel.color || 'Std'}</td>
+                        <td>₹{Math.round(sel.allocatedUnitPrice || sel.originalUnitPrice || 0)}</td>
+                        <td>{sel.totalQuantity || combo.quantity * (sel.quantityPerCombo || 1)}</td>
+                        <td className="text-right">
+                          <span style={{ color: 'var(--text-muted)' }}>Included</span>
+                          {order.status === 'Delivered' && (
+                            <div>
+                              <button
+                                onClick={() => setReviewingProduct({ product: sel.product, name: sel.name, image: sel.image })}
+                                className="btn btn-secondary btn-sm no-print"
+                                style={{
+                                  fontSize: '0.7rem',
+                                  padding: '0.18rem 0.5rem',
+                                  color: '#f59e0b',
+                                  borderColor: 'rgba(245, 158, 11, 0.4)',
+                                  background: 'rgba(245, 158, 11, 0.1)',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  fontWeight: 700,
+                                  marginTop: '4px',
+                                }}
+                              >
+                                <Star size={10} fill="#f59e0b" color="#f59e0b" /> Review
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </React.Fragment>
+                ))}
               </tbody>
             </table>
           </div>

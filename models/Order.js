@@ -14,6 +14,47 @@ const OrderItemSchema = new mongoose.Schema({
   color: { type: String, default: 'Black' },
 });
 
+const OrderComboSelectionSchema = new mongoose.Schema(
+  {
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Product',
+      required: true,
+    },
+    name: { type: String, required: true },
+    image: { type: String, default: '' },
+    sku: { type: String, default: '' },
+    size: { type: String, default: '' },
+    color: { type: String, default: '' },
+    variantId: { type: String, default: '' },
+    quantityPerCombo: { type: Number, required: true, min: 1, default: 1 },
+    totalQuantity: { type: Number, required: true, min: 1, default: 1 },
+    originalUnitPrice: { type: Number, required: true, default: 0 },
+    allocatedUnitPrice: { type: Number, required: true, default: 0 },
+    allocatedDiscount: { type: Number, required: true, default: 0 },
+  },
+  { _id: false }
+);
+
+const OrderComboItemSchema = new mongoose.Schema(
+  {
+    comboId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Combo',
+      required: true,
+    },
+    name: { type: String, required: true },
+    slug: { type: String, default: '' },
+    image: { type: String, default: '' },
+    quantity: { type: Number, required: true, min: 1, default: 1 },
+    originalPrice: { type: Number, required: true, default: 0 },
+    comboPrice: { type: Number, required: true, default: 0 },
+    discountAmount: { type: Number, required: true, default: 0 },
+    selections: [OrderComboSelectionSchema],
+  },
+  { _id: false }
+);
+
 const OrderSchema = new mongoose.Schema(
   {
     user: {
@@ -22,6 +63,7 @@ const OrderSchema = new mongoose.Schema(
       required: true,
     },
     orderItems: [OrderItemSchema],
+    comboItems: [OrderComboItemSchema],
     shippingAddress: {
       fullName: { type: String, required: true },
       phone: { type: String, required: true },

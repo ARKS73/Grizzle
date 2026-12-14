@@ -58,6 +58,30 @@ const UserSchema = new mongoose.Schema(
         quantity: { type: Number, default: 1 },
       },
     ],
+    comboCart: [
+      {
+        combo: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Combo',
+          required: true,
+        },
+        quantity: { type: Number, default: 1, min: 1 },
+        selectionSignature: { type: String, required: true },
+        selections: [
+          {
+            productId: {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: 'Product',
+              required: true,
+            },
+            quantity: { type: Number, default: 1, min: 1 },
+            selectedSize: { type: String, default: '' },
+            selectedColor: { type: String, default: '' },
+            variantId: { type: String, default: '' },
+          },
+        ],
+      },
+    ],
     resetToken: String,
     resetTokenExpiry: Date,
     resetOtp: String,

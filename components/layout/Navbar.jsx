@@ -42,6 +42,7 @@ function DesktopNavLinks() {
   const isMenActive = pathname.startsWith('/products') && genderParam === 'men';
   const isWomenActive = pathname.startsWith('/products') && genderParam === 'women';
   const isUnisexActive = pathname.startsWith('/products') && genderParam === 'unisex';
+  const isCombosActive = pathname.startsWith('/combos');
 
   return (
     <nav className="desktop-nav">
@@ -56,6 +57,9 @@ function DesktopNavLinks() {
       </Link>
       <Link href="/products?gender=Unisex" className={`nav-link ${isUnisexActive ? 'active' : ''}`}>
         <Shirt size={14} /> UNISEX
+      </Link>
+      <Link href="/combos" className={`nav-link ${isCombosActive ? 'active' : ''}`}>
+        <Layers size={14} /> COMBOS
       </Link>
     </nav>
   );
@@ -105,7 +109,7 @@ const collections = [
 export default function Navbar() {
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { cartItems, addToCart, removeFromCart, getTotalPrice, getTotalCount } = useCart();
+  const { cartItems, comboCartItems, addToCart, removeFromCart, removeComboFromCart, getTotalPrice, getTotalCount } = useCart();
   const { wishlistItems, removeFromWishlist } = useWishlist();
   const { theme, toggleTheme } = useTheme();
 
@@ -371,7 +375,7 @@ export default function Navbar() {
                   <Link href="/cart" onClick={closeAllMenus} className="preview-link">View Cart</Link>
                 </div>
                 <div className="preview-divider"></div>
-                {cartItems.length === 0 ? (
+                {cartItems.length === 0 && (!comboCartItems || comboCartItems.length === 0) ? (
                   <div className="preview-empty">
                     <p>Your cart is empty.</p>
                     <Link href="/products" onClick={closeAllMenus} className="btn btn-primary btn-sm mt-2">
@@ -381,6 +385,26 @@ export default function Navbar() {
                 ) : (
                   <>
                     <div className="preview-items-list">
+                      {(comboCartItems || []).slice(0, 2).map((cItem) => (
+                        <div key={`combo-${cItem._id}`} className="preview-item">
+                          <img src={cItem.combo?.image || cItem.selections?.[0]?.product?.images?.[0] || '/logo2.png'} alt={cItem.combo?.name} className="preview-img" />
+                          <div className="preview-info">
+                            <span className="preview-item-name">🎁 {cItem.combo?.name}</span>
+                            <span className="preview-item-meta">Bundle ({cItem.selections?.length || 0} items) &bull; Qty {cItem.quantity}</span>
+                            <span className="preview-item-price">₹{((cItem.combo?.comboPrice || 0) * cItem.quantity).toFixed(0)}</span>
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              removeComboFromCart(cItem._id);
+                            }}
+                            className="preview-remove-btn"
+                            title="Remove Combo"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      ))}
                       {cartItems.slice(0, 4).map((item, idx) => (
                         <div key={`${item.product._id}-${item.size}-${idx}`} className="preview-item">
                           <img src={item.product.images?.[0]} alt={item.product.name} className="preview-img" />
@@ -624,6 +648,11 @@ export default function Navbar() {
 
             <Link href="/products" onClick={closeAllMenus} className="mobile-category-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '0.95rem 0.35rem', borderBottom: '1px solid rgba(255, 255, 255, 0.12)', textDecoration: 'none', color: '#ffffff', boxSizing: 'border-box' }}>
               <span>ALL COLLECTIONS</span>
+              <ChevronRight size={18} style={{ flexShrink: 0, marginLeft: 'auto', color: '#ffffff' }} />
+            </Link>
+
+            <Link href="/combos" onClick={closeAllMenus} className="mobile-category-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '0.95rem 0.35rem', borderBottom: '1px solid rgba(255, 255, 255, 0.12)', textDecoration: 'none', color: '#ffffff', boxSizing: 'border-box' }}>
+              <span>COMBO OFFERS</span>
               <ChevronRight size={18} style={{ flexShrink: 0, marginLeft: 'auto', color: '#ffffff' }} />
             </Link>
 

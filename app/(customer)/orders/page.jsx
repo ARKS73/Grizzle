@@ -109,6 +109,25 @@ export default function OrderHistoryPage() {
               </div>
 
               <div className="order-items-preview">
+                {(order.comboItems || []).map((combo, cIdx) => (
+                  <div key={`combo-${cIdx}`} className="preview-item" style={{ flexDirection: 'column', alignItems: 'stretch', background: 'rgba(99, 102, 241, 0.06)', padding: '0.65rem', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                      <img src={combo.image || '/logo2.png'} alt={combo.name} className="preview-img" />
+                      <div style={{ flex: 1 }}>
+                        <span className="item-name">🎁 COMBO: {combo.name}</span>
+                        <span className="item-spec">{combo.quantity}x Bundle &bull; {combo.selections?.length || 0} items</span>
+                      </div>
+                      <span className="item-price">₹{(combo.comboPrice * combo.quantity).toFixed(0)}</span>
+                    </div>
+                    <div style={{ paddingLeft: '3.8rem', fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+                      {(combo.selections || []).map((sel, sIdx) => (
+                        <div key={sIdx}>
+                          ↳ {sel.name} — {sel.size || 'Std'} / {sel.color || 'Std'} (Qty {sel.totalQuantity || combo.quantity * (sel.quantityPerCombo || 1)})
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
                 {order.orderItems?.map((item, idx) => (
                   <div key={idx} className="preview-item">
                     <img src={item.image} alt={item.name} className="preview-img" />

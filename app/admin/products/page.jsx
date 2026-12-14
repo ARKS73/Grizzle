@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Edit, Trash2, Search, Upload, X, ArrowLeft, Palette, Image as ImageIcon, Ruler } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Upload, X, ArrowLeft, Palette, Image as ImageIcon, Ruler, Power } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 
 
@@ -102,7 +102,7 @@ export default function AdminProductsPage() {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/products?search=${encodeURIComponent(search)}&limit=50`);
+      const res = await fetch(`/api/products?search=${encodeURIComponent(search)}&limit=100&includeInactive=true`);
       const data = await res.json();
       if (data.success) {
         setProducts(data.products || []);
@@ -303,6 +303,8 @@ export default function AdminProductsPage() {
       isFeatured: false,
       isTrending: false,
       isBestSeller: false,
+      isActive: true,
+      sku: '',
     });
     setModalOpen(true);
   };
@@ -363,6 +365,8 @@ export default function AdminProductsPage() {
       isFeatured: product.isFeatured || false,
       isTrending: product.isTrending || false,
       isBestSeller: product.isBestSeller || false,
+      isActive: product.isActive !== false,
+      sku: product.sku || '',
     });
     setModalOpen(true);
   };
@@ -376,6 +380,26 @@ export default function AdminProductsPage() {
         return { ...prev, sizes: [...currentSizes, size] };
       }
     });
+  };
+
+  const handleToggleProductActive = async (product) => {
+    const nextActive = product.isActive === false;
+    try {
+      const res = await fetch(`/api/products/${product._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: nextActive }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        addToast(`"${product.name}" is now ${nextActive ? 'Active' : 'Inactive'}`, 'info');
+        fetchProducts();
+      } else {
+        addToast(data.message || 'Failed to update product status', 'error');
+      }
+    } catch (e) {
+      addToast('Error updating product status', 'error');
+    }
   };
 
   const handleDeleteProduct = async (id) => {
@@ -609,8 +633,8 @@ export default function AdminProductsPage() {
       addToast('Please enter a valid Price', 'error');
       return;
     }
-    if (!formData.sizes || formData.sizes.length === 0) {
-      addToast('Please select at least one size (e.g. S, M, L, XL)', 'error');
+    if ((!formData.sizes || formData.sizes.length === 0) && (!formData.colors || formData.colors.length === 0)) {
+      addToast('Please select at least one size or color variant', 'error');
       return;
     }
 
@@ -717,6 +741,9 @@ export default function AdminProductsPage() {
                   </td>
                   <td data-label="Name">
                     <strong>{p.name}</strong>
+                    {p.isActive === false && (
+                      <span className="badge badge-danger" style={{ marginLeft: '6px', fontSize: '0.68rem' }}>Inactive</span>
+                    )}
                   </td>
                   <td data-label="Gender">
                     <span className="badge badge-info">{p.gender || 'Unisex'}</span>
@@ -757,6 +784,13 @@ export default function AdminProductsPage() {
                   </td>
                   <td data-label="Actions">
                     <div className="action-btns">
+                      <button
+                        onClick={() => handleToggleProductActive(p)}
+                        className={`btn btn-xs ${p.isActive !== false ? 'btn-secondary' : 'btn-primary'}`}
+                        title={p.isActive !== false ? 'Deactivate Product' : 'Activate Product'}
+                      >
+                        <Power size={14} />
+                      </button>
                       <button onClick={() => handleOpenEditModal(p)} className="btn btn-secondary btn-xs" title="Edit">
                         <Edit size={14} />
                       </button>

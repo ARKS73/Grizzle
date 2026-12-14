@@ -2,15 +2,20 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Trash2, ShoppingBag, ArrowRight, Tag, Truck, ShieldCheck, Sparkles } from 'lucide-react';
+import { Trash2, ShoppingBag, ArrowRight, Tag, Truck, ShieldCheck, Sparkles, Layers, Edit3, X, CheckCircle2 } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { getProductVariantStock } from '@/utils/stockHelper';
+import ComboVariantSelector from '@/components/combos/ComboVariantSelector';
+import { resolveProductVariant } from '@/utils/comboHelper';
 
 export default function CartPage() {
   const {
     cartItems,
+    comboCartItems,
     removeFromCart,
     updateQuantity,
+    updateComboCartItem,
+    removeComboFromCart,
     clearCart,
     applyCoupon,
     removeCoupon,
@@ -24,6 +29,11 @@ export default function CartPage() {
   const [submittingCoupon, setSubmittingCoupon] = useState(false);
   const [shippingFee, setShippingFee] = useState(49);
   const [freeShippingMode, setFreeShippingMode] = useState(false);
+
+  // Edit Combo Selections Modal State
+  const [editingComboItem, setEditingComboItem] = useState(null);
+  const [editSelections, setEditSelections] = useState([]);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
     async function fetchShipping() {
@@ -46,8 +56,8 @@ export default function CartPage() {
   const shipping = (subtotal === 0 || freeShippingMode) ? 0 : shippingFee;
   const totalPrice = Math.max(0, subtotal - discount + shipping);
 
-  // Calculate total savings from Original Price (MRP) vs Current Selling Price
-  const totalSavings = cartItems.reduce((acc, item) => {
+  // Calculate total savings from Original Price (MRP) vs Current Selling Price (including combos)
+  const regularSavings = cartItems.reduce((acc, item) => {
     const orig = item.product?.originalPrice || item.product?.price || 0;
     const curr = item.product?.price || 0;
     if (orig > curr) {
@@ -56,7 +66,41 @@ export default function CartPage() {
     return acc;
   }, 0);
 
+  const comboSavings = (comboCartItems || []).reduce((acc, cItem) => {
+    const orig = cItem.combo?.originalPrice || 0;
+    const curr = cItem.combo?.comboPrice || 0;
+    if (orig > curr) {
+      return acc + ((orig - curr) * (cItem.quantity || 1));
+    }
+    return acc;
+  }, 0);
+
+  const totalSavings = regularSavings + comboSavings;
   const combinedSavings = totalSavings + discount;
+
+  const openEditComboModal = (cItem) => {
+    setEditingComboItem(cItem);
+    setEditSelections(
+      (cItem.selections || []).map((s) => ({
+        productId: String(s.productId || s.product?._id || ''),
+        selectedSize: s.selectedSize || '',
+        selectedColor: s.selectedColor || '',
+      }))
+    );
+  };
+
+  const handleSaveComboEdits = async () => {
+    if (!editingComboItem) return;
+    setSavingEdit(true);
+    const res = await updateComboCartItem(editingComboItem._id, {
+      quantity: editingComboItem.quantity,
+      selections: editSelections,
+    });
+    setSavingEdit(false);
+    if (res?.success) {
+      setEditingComboItem(null);
+    }
+  };
 
   const handleCouponSubmit = async (e) => {
     e.preventDefault();
@@ -67,22 +111,29 @@ export default function CartPage() {
     }
   };
 
-  if (cartItems.length === 0) {
+  if (cartItems.length === 0 && (!comboCartItems || comboCartItems.length === 0)) {
     return (
       <div className="container empty-cart-container text-center">
         <div className="empty-cart-card glass-panel">
           <ShoppingBag size={64} className="empty-icon text-muted mb-3" />
           <h2>Your Cart is Empty</h2>
-          <p>Explore our self-made printed t-shirts, anime graphics & oversized tees.</p>
-          <Link href="/products" className="btn btn-primary btn-lg mt-3">
-            Start Shopping Now <ArrowRight size={18} />
-          </Link>
+          <p>Explore our self-made printed t-shirts, anime graphics, oversized tees &amp; combo offers.</p>
+          <div className="d-flex justify-content-center gap-2 flex-wrap mt-3">
+            <Link href="/products" className="btn btn-primary btn-lg">
+              Start Shopping Now <ArrowRight size={18} />
+            </Link>
+            <Link href="/combos" className="btn btn-secondary btn-lg">
+              Explore Combo Offers
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
-  const totalItemCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  const totalItemCount =
+    cartItems.reduce((acc, item) => acc + item.quantity, 0) +
+    (comboCartItems || []).reduce((acc, item) => acc + (item.quantity || 1), 0);
 
   return (
     <div className="container cart-page-wrapper">
@@ -102,6 +153,95 @@ export default function CartPage() {
       <div className="cart-layout">
         {/* Items List */}
         <div className="cart-items-list">
+          {/* Combo Bundle Parent Cart Items */}
+          {(comboCartItems || []).map((cItem) => {
+            const combo = cItem.combo || {};
+            const comboQty = cItem.quantity || 1;
+            const comboUnitPrice = combo.comboPrice || 0;
+            const comboOrigPrice = combo.originalPrice || comboUnitPrice;
+            const coverImg = combo.image || cItem.selections?.[0]?.product?.images?.[0] || '/logo2.png';
+
+            return (
+              <div key={`combo-${cItem._id}`} className="combo-cart-card glass-panel">
+                <div className="combo-parent-row">
+                  <img src={coverImg} alt={combo.name} className="item-img" />
+
+                  <div className="item-info">
+                    <div className="combo-badge-line">
+                      <span className="combo-pill"><Layers size={12} /> COMBO BUNDLE</span>
+                    </div>
+                    <Link href={`/combos/${combo.slug}`} className="item-name">
+                      {combo.name}
+                    </Link>
+                    <div className="item-price-line">
+                      <span className="item-unit-price">₹{comboUnitPrice.toFixed(0)}</span>
+                      {comboOrigPrice > comboUnitPrice && (
+                        <span className="item-orig-price">₹{comboOrigPrice.toFixed(0)}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="item-controls-row">
+                    <div className="quantity-control">
+                      <button
+                        type="button"
+                        onClick={() => updateComboCartItem(cItem._id, { quantity: comboQty - 1 })}
+                      >
+                        -
+                      </button>
+                      <span>{comboQty}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateComboCartItem(cItem._id, { quantity: comboQty + 1 })}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="item-line-total">₹{(comboUnitPrice * comboQty).toFixed(0)}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => removeComboFromCart(cItem._id)}
+                    className="remove-btn"
+                    title="Remove Combo Bundle"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+
+                {/* Nested Included Products & Independent Variant Selections */}
+                <div className="combo-children-box">
+                  <div className="children-header">
+                    <span>Included Items &amp; Selected Variants:</span>
+                    <button
+                      type="button"
+                      onClick={() => openEditComboModal(cItem)}
+                      className="edit-selections-btn"
+                    >
+                      <Edit3 size={13} /> Edit Selections
+                    </button>
+                  </div>
+                  <div className="children-list">
+                    {(cItem.selections || []).map((sel, sIdx) => {
+                      const prod = sel.product;
+                      const variantText = [sel.selectedSize, sel.selectedColor].filter(Boolean).join(' / ') || 'Standard';
+                      const totalNeeded = (sel.quantity || 1) * comboQty;
+                      return (
+                        <div key={sIdx} className="child-line">
+                          <img src={prod?.images?.[0] || '/logo2.png'} alt={prod?.name || 'Item'} />
+                          <span className="child-name">{prod?.name || 'Product'}</span>
+                          <span className="child-variant">{variantText}</span>
+                          <span className="child-qty">Qty {totalNeeded}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
           {cartItems.map((item, index) => {
             const maxStock = getProductVariantStock(item.product, item.size, item.color);
             const isMax = item.quantity >= maxStock;
@@ -232,6 +372,63 @@ export default function CartPage() {
         </div>
       </div>
 
+      {/* Edit Combo Selections Modal */}
+      {editingComboItem && (
+        <div className="combo-modal-overlay" onClick={() => setEditingComboItem(null)}>
+          <div className="combo-modal-content glass-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="combo-modal-head">
+              <div>
+                <h3 className="m-0">Edit Selections — {editingComboItem.combo?.name}</h3>
+                <p className="m-0 text-muted" style={{ fontSize: '0.82rem' }}>
+                  Update size or colour for any product in this bundle (Qty: {editingComboItem.quantity}).
+                </p>
+              </div>
+              <button type="button" onClick={() => setEditingComboItem(null)} className="close-modal-btn">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="combo-modal-body">
+              <ComboVariantSelector
+                combo={{
+                  ...editingComboItem.combo,
+                  items: (editingComboItem.combo?.items || []).map((it) => {
+                    const matchedSel = (editingComboItem.selections || []).find(
+                      (s) => String(s.productId) === String(it.productId?._id || it.productId)
+                    );
+                    return {
+                      ...it,
+                      productId: typeof it.productId === 'object' ? it.productId : matchedSel?.product,
+                    };
+                  }),
+                }}
+                comboQuantity={editingComboItem.quantity || 1}
+                selections={editSelections}
+                onChangeSelection={(pid, nextSel) =>
+                  setEditSelections((prev) =>
+                    prev.map((s) => (String(s.productId) === String(pid) ? nextSel : s))
+                  )
+                }
+              />
+            </div>
+
+            <div className="combo-modal-foot">
+              <button type="button" onClick={() => setEditingComboItem(null)} className="btn btn-secondary">
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={handleSaveComboEdits}
+                className="btn btn-primary"
+              >
+                <CheckCircle2 size={16} /> {savingEdit ? 'Saving...' : 'Save Selections'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <style jsx>{`
         .cart-page-wrapper {
           padding-top: 2rem;
@@ -298,6 +495,155 @@ export default function CartPage() {
           position: relative;
           border-radius: var(--radius-lg);
           background: var(--bg-secondary);
+        }
+
+        .combo-cart-card {
+          display: flex;
+          flex-direction: column;
+          gap: 0.85rem;
+          padding: 1.25rem;
+          border-radius: var(--radius-lg);
+          background: var(--bg-secondary);
+          border: 1.5px solid var(--accent-primary);
+        }
+        .combo-parent-row {
+          display: flex;
+          align-items: center;
+          gap: 1.25rem;
+          position: relative;
+        }
+        .combo-badge-line {
+          margin-bottom: 0.15rem;
+        }
+        .combo-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 0.68rem;
+          font-weight: 800;
+          padding: 2px 8px;
+          border-radius: 99px;
+          background: var(--accent-light);
+          color: var(--accent-primary);
+        }
+        .combo-children-box {
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border-color);
+          border-radius: 12px;
+          padding: 0.75rem 0.9rem;
+        }
+        .children-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.5rem;
+          font-size: 0.75rem;
+          font-weight: 700;
+          color: var(--text-muted);
+          margin-bottom: 0.55rem;
+        }
+        .edit-selections-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          background: var(--bg-secondary);
+          border: 1px solid var(--border-color);
+          color: var(--accent-primary);
+          font-size: 0.73rem;
+          font-weight: 700;
+          padding: 3px 9px;
+          border-radius: 7px;
+          cursor: pointer;
+        }
+        .children-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.4rem;
+        }
+        .child-line {
+          display: flex;
+          align-items: center;
+          gap: 0.65rem;
+          font-size: 0.82rem;
+          flex-wrap: wrap;
+        }
+        .child-line img {
+          width: 28px;
+          height: 34px;
+          object-fit: cover;
+          border-radius: 5px;
+        }
+        .child-name {
+          font-weight: 700;
+          flex: 1;
+          min-width: 140px;
+        }
+        .child-variant {
+          background: var(--bg-secondary);
+          border: 1px solid var(--border-color);
+          padding: 2px 8px;
+          border-radius: 6px;
+          font-size: 0.74rem;
+          font-weight: 700;
+        }
+        .child-qty {
+          font-weight: 800;
+          color: var(--text-muted);
+          font-size: 0.76rem;
+        }
+
+        .combo-modal-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.72);
+          backdrop-filter: blur(6px);
+          z-index: 1000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 1rem;
+        }
+        .combo-modal-content {
+          width: 100%;
+          max-width: 720px;
+          max-height: 88vh;
+          display: flex;
+          flex-direction: column;
+          border-radius: 20px;
+          padding: 1.35rem;
+          overflow: hidden;
+        }
+        .combo-modal-head {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 1rem;
+          padding-bottom: 0.85rem;
+          border-bottom: 1px solid var(--border-color);
+        }
+        .close-modal-btn {
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border-color);
+          color: var(--text-primary);
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+        }
+        .combo-modal-body {
+          overflow-y: auto;
+          padding: 1rem 0;
+          flex: 1;
+        }
+        .combo-modal-foot {
+          display: flex;
+          justify-content: flex-end;
+          gap: 0.75rem;
+          padding-top: 0.85rem;
+          border-top: 1px solid var(--border-color);
         }
 
         .item-img {
