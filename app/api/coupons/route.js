@@ -12,6 +12,13 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const code = searchParams.get('code');
 
+    if (!code) {
+      const authUser = getAuthUser(request);
+      if (!isAdminUser(authUser)) {
+        return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+      }
+    }
+
     await connectDB();
 
     if (code) {
@@ -51,11 +58,6 @@ export async function GET(request) {
       }
 
       return NextResponse.json({ success: true, coupon });
-    }
-
-    const authUser = getAuthUser(request);
-    if (!isAdminUser(authUser)) {
-      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 
     const [coupons, couponOrders] = await Promise.all([

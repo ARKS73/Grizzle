@@ -1,4 +1,4 @@
-import { getProductVariantStock } from '@/utils/stockHelper';
+import { getProductVariantStock } from './stockHelper.js';
 
 export function isProductActive(product) {
   return Boolean(product && product._id && product.isActive !== false);
