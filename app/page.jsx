@@ -25,6 +25,7 @@ import QuickViewModal from '@/components/products/QuickViewModal';
 import GlobalScrollCanvas from '@/components/home/GlobalScrollCanvas';
 import TrendingCarousel from '@/components/home/TrendingCarousel';
 import TrustBand from '@/components/home/TrustBand';
+import ComboShowcaseSection from '@/components/home/ComboShowcaseSection';
 import { useCart } from '@/contexts/CartContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -35,6 +36,7 @@ import { getOptimizedImageUrl } from '@/utils/imageOptimizer';
 const globalPageCache = {
   categories: [],
   allProducts: [],
+  combos: [],
   globalReviews: [],
   heroSettings: null,
   isInitialized: false,
@@ -44,6 +46,7 @@ export default function SinglePageStreetwearStore() {
   const { user } = useAuth();
   const [categories, setCategories] = useState(globalPageCache.categories);
   const [allProducts, setAllProducts] = useState(globalPageCache.allProducts);
+  const [combos, setCombos] = useState(globalPageCache.combos);
   const [globalReviews, setGlobalReviews] = useState(globalPageCache.globalReviews);
   const [loadingProducts, setLoadingProducts] = useState(
     !globalPageCache.isInitialized && globalPageCache.allProducts.length === 0
@@ -97,9 +100,10 @@ export default function SinglePageStreetwearStore() {
       }
 
       try {
-        const [catRes, prodRes, settingsRes, reviewsRes] = await Promise.all([
+        const [catRes, prodRes, combosRes, settingsRes, reviewsRes] = await Promise.all([
           fetch('/api/categories').then((r) => r.json()).catch(() => null),
           fetch('/api/products?limit=30').then((r) => r.json()).catch(() => null),
+          fetch('/api/combos').then((r) => r.json()).catch(() => null),
           fetch('/api/admin/settings').then((r) => r.json()).catch(() => null),
           fetch('/api/reviews?limit=6').then((r) => r.json()).catch(() => null),
         ]);
@@ -119,6 +123,10 @@ export default function SinglePageStreetwearStore() {
               img.src = getOptimizedImageUrl(p.images[0], 600, 85);
             }
           });
+        }
+        if (combosRes?.success && Array.isArray(combosRes.combos)) {
+          setCombos(combosRes.combos);
+          globalPageCache.combos = combosRes.combos;
         }
         if (settingsRes?.success && settingsRes.settings) {
           setHeroSettings(settingsRes.settings);
@@ -270,6 +278,11 @@ export default function SinglePageStreetwearStore() {
               <Link href="/products" className="btn-street-light">
                 ALL COLLECTIONS
               </Link>
+              {combos.length > 0 && (
+                <a href="#combo-offers" className="btn-street-light">
+                  COMBO OFFERS ({combos.length})
+                </a>
+              )}
             </div>
 
             {/* Secondary Product Row Directly Below Hero */}
@@ -297,6 +310,11 @@ export default function SinglePageStreetwearStore() {
           </div>
         </div>
       </section>
+
+      {/* =========================================================================
+         SECTION: CUSTOMIZABLE COMBO OFFERS SHOWCASE
+         ========================================================================= */}
+      <ComboShowcaseSection combos={combos} loading={loadingProducts} />
 
       {/* =========================================================================
          SECTION 2: LATEST DROPS
