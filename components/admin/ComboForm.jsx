@@ -660,13 +660,14 @@ export default function ComboForm({ initialCombo = null, isEdit = false }) {
       )}
 
       <style jsx>{`
-        .form-section { padding: 1.5rem; border-radius: var(--radius-lg); }
-        .sec-header { display: flex; align-items: center; gap: 0.6rem; }
+        .top-bar { margin-bottom: 1.5rem; }
+        .form-section { padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; }
+        .sec-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
         .sec-header h2 { margin: 0; font-size: 1.15rem; }
-        .subtext { font-size: 0.82rem; color: var(--text-muted); margin: 0; }
-        .sec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .subtext { font-size: 0.82rem; color: var(--text-muted); margin: 0 0 0.75rem; }
+        .sec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.75rem; }
         .col-span-2 { grid-column: span 2; }
-        .dates-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .dates-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.85rem; }
         .upload-lbl { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
         .cover-preview img { width: 120px; height: 140px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-color); }
 

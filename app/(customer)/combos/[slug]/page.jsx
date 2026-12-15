@@ -271,6 +271,7 @@ export default function ComboDetailPage() {
           color: var(--text-secondary);
           text-decoration: none;
           font-size: 0.9rem;
+          margin-bottom: 1.25rem;
         }
         .detail-grid {
           display: grid;
@@ -313,6 +314,7 @@ export default function ComboDetailPage() {
           align-items: flex-start;
           padding: 1rem;
           border-radius: 14px;
+          margin-top: 1rem;
         }
         .bundle-note strong {
           display: block;
@@ -326,6 +328,7 @@ export default function ComboDetailPage() {
         .combo-summary-header {
           padding: 1.35rem;
           border-radius: 18px;
+          margin-bottom: 1.25rem;
         }
         .bundle-pill {
           display: inline-flex;
@@ -375,10 +378,12 @@ export default function ComboDetailPage() {
         .section-label {
           font-size: 1rem;
           font-weight: 800;
+          margin: 0 0 0.75rem;
         }
         .cta-panel {
           padding: 1.25rem;
           border-radius: 18px;
+          margin-top: 1.25rem;
         }
         .qty-row {
           display: flex;

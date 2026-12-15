@@ -132,6 +132,7 @@ export default function CombosListingPage() {
           padding: 2.25rem 2rem;
           border-radius: 22px;
           text-align: center;
+          margin-bottom: 2.5rem;
         }
         .hero-badge {
           display: inline-flex;
@@ -277,6 +278,9 @@ export default function CombosListingPage() {
         .empty-state {
           padding: 4rem 2rem;
           border-radius: 20px;
+        }
+        .view-combo-btn {
+          margin-top: 1rem;
         }
         .w-100 { width: 100%; }
       `}</style>

@@ -279,8 +279,8 @@ export default function SinglePageStreetwearStore() {
                 ALL COLLECTIONS
               </Link>
               {combos.length > 0 && (
-                <a href="#combo-offers" className="btn-street-light">
-                  COMBO OFFERS ({combos.length})
+                <a href="#combo-offers" className="btn-street-combo">
+                  <Layers size={16} /> COMBO OFFERS ({combos.length})
                 </a>
               )}
             </div>
@@ -863,6 +863,32 @@ export default function SinglePageStreetwearStore() {
         .btn-street-dark:hover {
           transform: translateY(-3px) scale(1.02);
           box-shadow: 0 18px 35px rgba(37, 99, 235, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+        }
+        a.btn-street-combo,
+        .btn-street-combo {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
+          color: #ffffff !important;
+          border: 1px solid rgba(255, 255, 255, 0.28) !important;
+          padding: 0.95rem 2.2rem;
+          font-weight: 800;
+          font-size: 0.9rem;
+          letter-spacing: 0.05em;
+          border-radius: 14px;
+          box-shadow: 0 12px 25px rgba(239, 68, 68, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+          transition: all 0.3s ease;
+          text-decoration: none;
+          cursor: pointer;
+        }
+        a.btn-street-combo:hover,
+        .btn-street-combo:hover {
+          background: linear-gradient(135deg, #f87171, #dc2626) !important;
+          color: #ffffff !important;
+          transform: translateY(-3px) scale(1.02);
+          box-shadow: 0 18px 35px rgba(239, 68, 68, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.4);
         }
         a.btn-street-light,
         .btn-street-light,
@@ -1627,7 +1653,7 @@ export default function SinglePageStreetwearStore() {
             flex-direction: column !important;
             gap: 0.65rem !important;
           }
-          .btn-street-dark, .btn-street-light {
+          .btn-street-dark, .btn-street-light, .btn-street-combo {
             width: 100% !important;
             display: flex !important;
             align-items: center !important;

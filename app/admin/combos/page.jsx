@@ -275,9 +275,9 @@ export default function AdminCombosPage() {
       </div>
 
       <style jsx>{`
-        .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+        .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
         .subtext { font-size: 0.8rem; color: var(--text-muted); margin: 0; }
-        .toolbar { display: flex; gap: 1rem; padding: 1rem; border-radius: var(--radius-lg); align-items: center; flex-wrap: wrap; }
+        .toolbar { display: flex; gap: 1rem; padding: 1rem; border-radius: var(--radius-lg); align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
         .search-wrap { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 0.5rem; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 0 0.75rem; }
         .search-wrap input { border: none; background: transparent; width: 100%; }
         .status-filter { width: 180px; }
